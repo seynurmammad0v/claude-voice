@@ -53,6 +53,8 @@ class VoiceDaemon:
         self.busy = False
         self.model_name = model_name
         self.model = None
+        self.recording = False
+        self.rec_process = None
 
     def load_model(self):
         import whisper
@@ -74,67 +76,84 @@ class VoiceDaemon:
         self.kb.release(self.Key.cmd)
 
     def on_key(self, key):
-        if self.busy:
-            return
         try:
             char = key.char
         except AttributeError:
             return
-        if char and char.lower() == self.trigger_char:
-            now = time.time()
-            if now - self.last_tap < 0.35:
-                self.last_tap = 0.0
-                threading.Thread(target=self.record_and_paste, daemon=True).start()
-            else:
-                self.last_tap = now
+        if not (char and char.lower() == self.trigger_char):
+            return
+        # If recording, single tap stops it
+        if self.busy and self.recording:
+            self.recording = False
+            proc = self.rec_process
+            if proc is not None:
+                try:
+                    proc.terminate()
+                except ProcessLookupError:
+                    pass
+            self.last_tap = 0.0
+            self.delete(1)
+            return
+        if self.busy:
+            return
+        now = time.time()
+        if now - self.last_tap < 0.35:
+            self.last_tap = 0.0
+            threading.Thread(target=self.record_and_paste, daemon=True).start()
+        else:
+            self.last_tap = now
 
     def record_and_paste(self):
         self.busy = True
-
-        # Delete "kk"
-        self.delete(2)
-
-        print("\r  🎤  Speak now...                              ", flush=True)
-
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            audio_path = f.name
-
         try:
-            # Record immediately (no start gate) — stop after 2s silence
-            subprocess.run(
-                ["rec", "-r", "16000", "-c", "1", "-b", "16", audio_path,
-                 "silence", "1", "0.05", "0.1%", "1", "2.0", "0.5%"],
-                stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            )
-        except Exception as e:
-            print(f"  Error: {e}")
-            self.busy = False
-            return
+            # Delete "kk"
+            self.delete(2)
 
-        if not os.path.exists(audio_path) or os.path.getsize(audio_path) < 1000:
-            print("\r  (no speech)                                   ")
-            if os.path.exists(audio_path):
+            k = self.trigger_char.upper()
+            print(f"\r  🎤  Speak now... (tap {k} to stop)              ", flush=True)
+
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                audio_path = f.name
+
+            try:
+                # Record — stops on 2s silence OR manual key tap
+                self.rec_process = subprocess.Popen(
+                    ["rec", "-r", "16000", "-c", "1", "-b", "16", audio_path,
+                     "silence", "1", "0.05", "0.1%", "1", "2.0", "0.5%"],
+                    stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                )
+                self.recording = True
+                self.rec_process.wait()
+            except Exception as e:
+                print(f"  Error: {e}")
+                return
+            finally:
+                self.recording = False
+                self.rec_process = None
+
+            if not os.path.exists(audio_path) or os.path.getsize(audio_path) < 1000:
+                print("\r  (no speech)                                   ")
+                if os.path.exists(audio_path):
+                    os.unlink(audio_path)
+                return
+
+            print("\r  ⏳  Transcribing...                            ", flush=True)
+            try:
+                result = self.model.transcribe(
+                    audio_path, fp16=False, language="en",
+                    initial_prompt=self.PROMPT_HINT,
+                )
+                text = result["text"].strip()
+            finally:
                 os.unlink(audio_path)
-            self.busy = False
-            return
 
-        print("\r  ⏳  Transcribing...                            ", flush=True)
-        try:
-            result = self.model.transcribe(
-                audio_path, fp16=False, language="en",
-                initial_prompt=self.PROMPT_HINT,
-            )
-            text = result["text"].strip()
+            if text:
+                self.paste(text)
+                print(f"\r  ✅  {text}")
+            else:
+                print("\r  (no speech)                                   ")
         finally:
-            os.unlink(audio_path)
-
-        if text:
-            self.paste(text)
-            print(f"\r  ✅  {text}")
-        else:
-            print("\r  (no speech)                                   ")
-
-        self.busy = False
+            self.busy = False
 
     def run(self):
         from pynput import keyboard
@@ -142,7 +161,7 @@ class VoiceDaemon:
         self.load_model()
 
         k = self.trigger_char.upper()
-        print(f"  Double-tap [{k}] in Claude Code → speak → text gets pasted.")
+        print(f"  Double-tap [{k}] → speak → tap [{k}] to stop → text gets pasted.")
         print(f"  Ctrl+C to quit.\n")
 
         try:

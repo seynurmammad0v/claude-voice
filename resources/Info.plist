@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.note-taker.app</string>
+	<key>CFBundleName</key>
+	<string>Note Taker</string>
+	<key>CFBundleDisplayName</key>
+	<string>Note Taker</string>
+	<key>CFBundleVersion</key>
+	<string>0.1.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Note Taker needs microphone access to record your voice for transcription.</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>Note Taker uses accessibility to detect hotkeys and insert transcribed text.</string>
+</dict>
+</plist>

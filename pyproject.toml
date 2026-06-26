@@ -1,0 +1,28 @@
+[project]
+name = "note-taker"
+version = "0.1.0"
+description = "Voice dictation helper for Claude Code — macOS desktop app"
+requires-python = ">=3.11"
+dependencies = [
+    "pyobjc-framework-Cocoa>=10.0",
+    "pyobjc-framework-Quartz>=10.0",
+    "pyobjc-framework-AVFoundation>=10.0",
+    "openai-whisper>=20240930",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8", "pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=70.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

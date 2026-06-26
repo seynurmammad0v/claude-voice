@@ -1,4 +1,4 @@
-# Claude Voice Helper
+# Note Taker Helper
 
 Free voice-to-text helper for [Claude Code](https://claude.ai/claude-code) in the terminal.
 
@@ -26,8 +26,8 @@ $ python voice.py                    $ claude
 ## Install
 
 ```bash
-git clone https://github.com/seynurmammad0v/claude-voice.git
-cd claude-voice
+git clone https://github.com/seynurmammad0v/note-taker.git
+cd note-taker
 bash setup.sh
 ```
 
@@ -67,7 +67,7 @@ python voice.py --model base    # balanced
 python voice.py --model small   # default, good accuracy
 python voice.py --model medium  # best accuracy, slower
 python voice.py --test          # test that paste works
-```
+    ```
 
 ### Whisper Models
 

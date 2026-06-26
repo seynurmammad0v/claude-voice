@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VENV="$SCRIPT_DIR/.venv"
 
 echo ""
-echo "  Claude Voice Helper — Setup"
+echo "  Note Taker Helper — Setup"
 echo "  ============================"
 echo ""
 
